@@ -1,4 +1,4 @@
-We had a great question, about this code from the mx-web-sample TodoMVC:
+We had a great question, about this code from this [web-mx-sampler](https://github.com/kennytilton/web-mx-sampler) TodoMVC code for the [toggle-all](https://github.com/kennytilton/web-mx-sampler/blob/387b2ac06dc8556b77bfe2ee08dfbc96c01837e4/src/tiltontec/example/todomvc/todo_items_views.cljs#L72) widget:
 ```
 (defn toggle-all []
   (div {} {:action (cF (if (every? td-completed (mx-todo-items me))
