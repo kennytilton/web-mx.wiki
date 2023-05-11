@@ -1,0 +1,72 @@
+We had a great question, about this code from the mx-web-sample TodoMVC:
+```
+(defn toggle-all []
+  (div {} {:action (cF (if (every? td-completed (mx-todo-items me))
+                         :uncomplete :complete))}
+    (input {:id        "toggle-all"
+            :class     "toggle-all"
+            :type "checkbox"
+            :checked   (cF (= (mget (mpar me) :action) :uncomplete))})
+    (label {:for     "toggle-all"
+            :onclick #(let [action (mget me :action)]
+                        (event/preventDefault %)
+                        (doseq [td (mx-todo-items)]
+                          (mset! td :completed (when (= action :complete) (now)))))}
+      "Mark all as complete")))
+```
+The question:
+```
+Why does "me" in `(mget me :action)` resolve to the DIV instead of the LABEL?
+```
+I was busted. That code was obscure, and I knew it when I wrote it. I do not comment much, but I always comment the obscure. It has since been commented, but here is the story.
+
+First, a reminder:
+* `me` is an injected variable akin to Smalltalk `self` or Javascript `this`; and
+* `me` is injected by any of the `cF*` family of macros for cell formulas, an example above being
+```
+(input {...
+        :checked   (cF (= (mget (mpar me) :action) :uncomplete))}
+   ...)
+```
+Now how can we know, just from looking at the code, which widget will be "me" in the `:onclick` handler? Easy! Just search outward to the nearest `cF*`! Except there is none. Now what?
+
+More background: every Web/MX macro named for HTML tags, in this case `div`, silently wraps children in a `cFkids` macro. That saves us from having to write:
+```
+(defn toggle-all []
+  (div {}
+    {:action (cF (if (every? td-completed (mx-todo-items me))
+                   :uncomplete :complete))}
+    :kids (cFkids
+            (input {:id      "toggle-all"
+                    :class   "toggle-all"
+                    :type    "checkbox"
+                    :checked (cF (= (mget (mpar me) :action) :uncomplete))})
+            (label {:for     "toggle-all"
+                    :onclick #(let [action (mget me :action)]
+                                (event/preventDefault %)
+                                (doseq [td (mx-todo-items)]
+                                  (mset! td :completed (when (= action :complete) (now)))))}
+              "Mark all as complete"))))
+```
+Now when we search out from `(mget me :action)`, we find the `cFkids` defining the `:kids` of the `div`!
+
+Let's look at some other ways we could have written this code less obscurely.
+
+For one, we could wrap the `:on-c;ick` handler in a `cF`, just to get a "me". This "me" would be the `label`, so to get the desired `:action` property we would have to take the `mpar` parent of the `label`. Not as clean, but not obscure!
+
+```
+(defn toggle-all []
+  (div {} {:action (cF (if (every? td-completed (mx-todo-items me))
+                         :uncomplete :complete))}
+    (input {:id      "toggle-all"
+            :class   "toggle-all"
+            :type    "checkbox"
+            :checked (cF (= (mget (mpar me) :action) :uncomplete))})
+    (label {:for     "toggle-all"
+            :onclick (cF #(let [action (mget (mpar me) :action)]
+                            (event/preventDefault %)
+                            (doseq [td (mx-todo-items)]
+                              (mset! td :completed (when (= action :complete) (now))))))}
+      "Mark all as complete")))
+```
+ [more to come RSN]
