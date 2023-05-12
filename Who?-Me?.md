@@ -28,7 +28,7 @@ First, a reminder:
         :checked   (cF (= (mget (mpar me) :action) :uncomplete))}
    ...)
 ```
-Now how can we know, just from looking at the code, which widget will be "me" in the `:onclick` handler? Easy! Just search outward to the nearest `cF*`! Except there is none. Now what?
+Getting back to our `:onclick` handler, how can we know, just from looking at the code, which widget will be "me"? Easy! Just search outward to the nearest `cF*`! Except there is none! Now what?
 
 More background: every Web/MX macro named for HTML tags, in this case `div`, silently wraps children in a `cFkids` macro. That saves us from having to write:
 ```
@@ -48,22 +48,26 @@ More background: every Web/MX macro named for HTML tags, in this case `div`, sil
                                   (mset! td :completed (when (= action :complete) (now)))))}
               "Mark all as complete"))))
 ```
-Now when we search out from `(mget me :action)`, we find the `cFkids` defining the `:kids` of the `div`!
+_Now_ when we search out from `(mget me :action)`, we find the `cFkids` defining the `:kids` of the `div`!
 
 Let's look at some other ways we could have written this code less obscurely.
 
-For one, we could wrap the `:on-c;ick` handler in a `cF`, just to get a "me". This "me" would be the `label`, so to get the desired `:action` property we would have to take the `mpar` parent of the `label`. Not as clean, but not obscure!
+For one, we could wrap the `:on-click` handler in a `cF`, just to get a "me". This "me" would be the `label`, so to get the desired `:action` property we would have to take the `mpar` parent of the `label`. Not as clean, but not obscure! But more brittle, because as we juggle our HTML the property :action might not be on our parent. So...
+
+We need to give the :action host a name, :toggle-all, and do an ascending search: `(mget (fasc :toggle-all) :action)`:
 
 ```
 (defn toggle-all []
-  (div {} {:action (cF (if (every? td-completed (mx-todo-items me))
-                         :uncomplete :complete))}
+  (div {} 
+    {:name :toggle-all-controller
+     :action (cF (if (every? td-completed (mx-todo-items me))
+                    :uncomplete :complete))}
     (input {:id      "toggle-all"
             :class   "toggle-all"
             :type    "checkbox"
-            :checked (cF (= (mget (mpar me) :action) :uncomplete))})
+            :checked (cF (= :uncomplete (mget (mpar) :action)))})
     (label {:for     "toggle-all"
-            :onclick (cF #(let [action (mget (mpar me) :action)]
+            :onclick (cF #(let [action (mget (fasc :toggle-all-controller) :action)]
                             (event/preventDefault %)
                             (doseq [td (mx-todo-items)]
                               (mset! td :completed (when (= action :complete) (now))))))}
