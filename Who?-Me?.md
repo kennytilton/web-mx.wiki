@@ -73,4 +73,18 @@ We need to give the :action host a name, :toggle-all, and do an ascending search
                               (mset! td :completed (when (= action :complete) (now))))))}
       "Mark all as complete")))
 ```
- [more to come RSN]
+Does the anaphoric `me` have your head spinning? Worry not. As I said, this was an almost deliberately obscure case. And we are not stuck with `me` in event handlers! Web/MX internally connects handlers with the proxy models that manage every DOM node. In the above example, we could have obtained the _proxy_ label from the dom label attached handler thus:
+```
+(label {:for     "toggle-all"
+        :onclick (fn [evt]
+                   (let [label (evt-md evt)
+                         action (mget (fasc :toggle-all label) :action)]
+                     (event/preventDefault evt)
+                     (doseq [td (mx-todo-items)]
+                       (mset! td :completed (when (= action :complete) (now))))))}
+  "Mark all as complete")
+```
+Which approach to `me` resolution is best? After decades with Matrix, I am comfortable with the anaphoric `me`, so the lighter mechanism of just grabbing a lexical works best. For others, working from the event to the proxy of the `.-target` might be more comfortable.
+
+
+
