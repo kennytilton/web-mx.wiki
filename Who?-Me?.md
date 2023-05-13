@@ -54,7 +54,7 @@ Let's look at some other ways we could have written this code less obscurely.
 
 For one, we could wrap the `:on-click` handler in a `cF`, just to get a "me". This "me" would be the `label`, so to get the desired `:action` property we would have to take the `mpar` parent of the `label`. Not as clean, but not obscure! But more brittle, because as we juggle our HTML the property :action might not be on our parent. So...
 
-We need to give the :action host a name, :toggle-all, and do an ascending search: `(mget (fasc :toggle-all) :action)`:
+We need to give the :action host a name, :toggle-all-controller, and do an ascending search: `(mget (fasc :toggle-all-controller) :action)`:
 
 ```
 (defn toggle-all []
